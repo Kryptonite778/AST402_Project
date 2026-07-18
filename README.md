@@ -1,4 +1,4 @@
-# AST402 Mid-Term Project Submission Package
+# AST402  Project
 
 ## Final report
 
