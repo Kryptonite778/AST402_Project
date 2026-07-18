@@ -1,0 +1,502 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=0.72in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{subcaption}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{siunitx}
+\usepackage{float}
+\usepackage{placeins}
+\usepackage[style=authoryear,backend=biber,maxcitenames=2]{biblatex}
+\addbibresource{references.bib}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage[nameinlink,noabbrev]{cleveref}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{caption}
+
+\input{metadata.tex}
+
+\graphicspath{{figures/}}
+\sisetup{separate-uncertainty=true,detect-all}
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!55!black,
+  citecolor=blue!55!black,
+  urlcolor=blue!65!black,
+  pdftitle={AST402 Mid-Term Project - 18 Sco H-beta Analysis},
+  pdfauthor={\studentname}
+}
+\captionsetup{font=small,labelfont=bf}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\setlist{nosep,leftmargin=*}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{AST402 Mid-Term Project}
+\fancyhead[R]{18 Sco H$\beta$ Analysis}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+\setlength{\headheight}{14pt}
+\newcommand{\Teff}{T_{\rm eff}}
+\newcommand{\FeH}{[\mathrm{Fe/H}]}
+\newcommand{\Hbeta}{H$\beta$}
+\newcommand{\angstrom}{\text{\AA}}
+
+\begin{document}
+
+\hypersetup{pageanchor=false}
+\begin{titlepage}
+\centering
+\vspace*{1.2cm}
+{\Large \coursename\par}
+\vspace{0.4cm}
+{\large Mid-Term Project\par}
+\vspace{1.2cm}
+{\Huge\bfseries Determining Stellar Atmospheric Parameters\\[0.2cm]
+from H$\boldsymbol{\beta}$ Line-Profile Fitting\par}
+\vspace{0.8cm}
+{\LARGE 18 Sco (HD 146233)\par}
+\vfill
+\begin{tabular}{rl}
+\textbf{Student:} & \studentname\\[0.2cm]
+\textbf{Student ID:} & \studentid\\[0.2cm]
+\textbf{Instructor:} & \instructorname\\[0.2cm]
+\textbf{Submission date:} & \submissiondate
+\end{tabular}
+\vfill
+\begin{minipage}{0.88\textwidth}
+\centering
+\textbf{Google Colab notebook}\\
+\url{\colaburl}\\[0.15cm]
+\small The notebook must be shared with the instructor using ``Anyone with the link -- Viewer'' or the institution's required access setting.
+\end{minipage}
+\vfill
+\end{titlepage}
+\hypersetup{pageanchor=true}
+\pagenumbering{arabic}
+
+\section*{Abstract}
+A high-resolution HARPS spectrum of the solar twin 18 Sco (HD 146233) was used to investigate the atmospheric parameters $\Teff$, $\log g$, and $\FeH$ through the \Hbeta\ profile. The spectrum was shifted to the stellar rest frame using $v_r=\SI{11.764}{km.s^{-1}}$, continuum-normalised, and assigned a conservative uncertainty from the continuum RMS. PHOENIX--ACES spectra were interpolated where the requested \SI{250}{K} temperatures were not native archive points, converted from vacuum to air wavelengths, convolved to $R=115{,}000$, and normalised consistently. A S\'ersic function fitted to the observed line gave $A=0.44295$, $b=\SI{7.2916}{\angstrom}$, $n=0.5000$, and numerical $W_\lambda=\SI{13.5655}{\angstrom}$. The available model subset produced a grid minimum at $\Teff=\SI{6500}{K}$, $\log g=4.5$, and $\FeH=0.0$, but this result is not physically reliable because only eight of the required 108 target-grid points were available and the minimum lies on parameter boundaries. Continuum-window shifts changed $\Teff$ by up to \SI{500}{K}. The analysis therefore demonstrates the method and its systematics while explicitly identifying the incomplete grid as the dominant limitation.
+
+\section{Part 1: Spectral Data Acquisition and Preparation}
+
+\subsection*{Q1(a): Target and archive}
+The selected target is \textbf{18 Sco}, also catalogued as \textbf{HD 146233}. It is a bright G-type solar twin and is therefore suitable for a Balmer-line comparison with solar-metallicity model atmospheres \parencite{Melendez2014}. The observed spectrum was downloaded from the ESO Science Archive as a pipeline-reduced HARPS data product. The reproducibility identifiers are:
+\begin{itemize}
+  \item instrument: HARPS on the ESO \SI{3.6}{m} telescope;
+  \item ESO programme: \texttt{192.C-0852(A)};
+  \item archive product/file: \texttt{ADP.2014-10-07T08\_35\_47.250.fits};
+  \item object keyword: \texttt{HD146233};
+  \item observation time: 2014-08-03T01:00:42.436.
+\end{itemize}
+HARPS is a fibre-fed, high-resolution echelle spectrograph designed for stable optical spectroscopy \parencite{Mayor2003,ESOHarps}.
+
+\subsection*{Q1(b): Resolution, wavelength coverage, and SNR}
+The FITS header gives $R=115{,}000$, a wavelength range of \SIrange{3781.22}{6912.25}{\angstrom}, and \texttt{SNR=231.3}. The latter is adopted as the archive SNR near the blue-optical \Hbeta\ region. The later continuum-RMS uncertainty estimate is deliberately more conservative because the selected continuum windows contain many weak absorption lines.
+
+\begin{table}[H]
+\centering
+\caption{Observed-spectrum metadata read from the HARPS FITS header.}
+\begin{tabular}{ll}
+\toprule
+Quantity & Value\\
+\midrule
+Target & 18 Sco / HD 146233\\
+Instrument & HARPS\\
+Resolving power & $R=115{,}000$\\
+Coverage & \SIrange{3781.22}{6912.25}{\angstrom}\\
+Header SNR & 231.3\\
+Spectral reference system & Barycentric (\texttt{BARYCENT})\\
+ESO programme & \texttt{192.C-0852(A)}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection*{Q1(c): Full observed spectrum}
+\Cref{fig:fullspec} shows the complete pipeline spectrum. The broad blaze/throughput shape is retained because no continuum normalisation was applied at this stage.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.97\linewidth]{Q1_full_observed_spectrum.png}
+\caption{Full HARPS spectrum of 18 Sco. The dashed line marks the air wavelength of \Hbeta, $\lambda_0=\SI{4861.33}{\angstrom}$. The plotted series was binned only for display; the unbinned pixels were used in the fitting analysis.}
+\label{fig:fullspec}
+\end{figure}
+
+\subsection*{Q2(a): Radial-velocity correction}
+SIMBAD reports a heliocentric radial velocity close to \SI{11.764}{km.s^{-1}} for HD 146233 \parencite{Wenger2000}. The rest-frame wavelengths were calculated as
+\begin{equation}
+\lambda_{\rm rest}=\frac{\lambda_{\rm obs}}{1+v_r/c}.
+\end{equation}
+After correction, the minimum in the \Hbeta\ core occurs at approximately \SI{4861.319}{\angstrom}, only \SI{0.011}{\angstrom} from the adopted air wavelength. This confirms the sign and scale of the correction.
+
+\subsection*{Q2(b): Continuum normalisation}
+The interval \SIrange{4750}{4950}{\angstrom} was extracted. A second-order polynomial was fitted to \SIrange{4750}{4810}{\angstrom} and \SIrange{4920}{4950}{\angstrom}. Iterative asymmetric sigma clipping rejected absorption-line pixels from the continuum fit, after which the flux was divided by the polynomial. No smoothing was applied to the observed data.
+
+\subsection*{Q2(c): Uncertainty array}
+The FITS \texttt{ERR} column did not contain a usable finite uncertainty array. A constant normalised uncertainty was therefore estimated from the robust RMS of accepted continuum residuals:
+\[
+\sigma_{\rm norm}=\SI{0.02980}{}, \qquad {\rm SNR}_{\rm cont}\simeq 33.6.
+\]
+The value is lower than the header SNR because it includes continuum-placement scatter and unresolved weak lines, so it is conservative for fitting.
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}{0.49\linewidth}
+\includegraphics[width=\linewidth]{Q2a_radial_velocity_correction.png}
+\caption{Before and after radial-velocity correction.}
+\end{subfigure}
+\hfill
+\begin{subfigure}{0.49\linewidth}
+\includegraphics[width=\linewidth]{Q2b_normalized_Hbeta.png}
+\caption{Continuum-normalised \Hbeta\ region.}
+\end{subfigure}
+\caption{Preparation of the observed HARPS spectrum. The corrected line core is aligned with \SI{4861.33}{\angstrom}; the right panel retains the full metal-line structure and is not smoothed.}
+\label{fig:q2}
+\end{figure}
+
+\section{Part 2: PHOENIX Model Spectra}
+
+\subsection*{Q3(a): Requested grid and automated download}
+The requested parameter grid contains
+\[
+N_T=\frac{7000-5000}{250}+1=9,\quad
+N_g=\frac{5.0-3.5}{0.5}+1=4,\quad
+N_Z=\frac{0.5-(-0.5)}{0.5}+1=3,
+\]
+and therefore
+\begin{equation}
+N_{\rm grid}=N_TN_gN_Z=9\times4\times3=\boxed{108}
+\end{equation}
+target spectra. The supplied script \texttt{q3a\_download\_phoenix\_grid.py} constructs archive URLs from the PHOENIX naming convention and writes a manifest. The public HiRes archive is sampled at \SI{100}{K} in this temperature range, so target temperatures 5250, 5750, 6250, and \SI{6750}{K} are formed by linear interpolation between neighbouring native models. Representing all 108 targets requires 156 unique native/bracketing FITS spectra. The PHOENIX library and its parameter coverage are described by \textcite{Husser2013}.
+
+Only 11 native model files were present in the submitted working directory, allowing eight requested target-grid profiles to be constructed. All subsequent grid-based results are therefore labelled preliminary rather than being presented as a complete 108-point solution.
+
+\subsection*{Q3(b): Model preparation}
+For each PHOENIX model, the common wavelength array and emergent surface flux were loaded from FITS. Because PHOENIX wavelengths are in vacuum while the adopted optical \Hbeta\ wavelength and HARPS comparison scale are in air, the model wavelengths were converted to air before fitting. The interval \SIrange{4700}{5000}{\angstrom} was convolved with a Gaussian instrumental profile. At line centre,
+\[
+\sigma_\lambda=\frac{\lambda_0}{2.355R}
+=\frac{4861.33}{2.355(115000)}
+=\SI{0.01795}{\angstrom}.
+\]
+The convolved model was normalised with the same polynomial windows used for the observed spectrum. \Cref{fig:q3} shows the representative $\Teff=\SI{5750}{K}$ model produced by averaging the 5700 and \SI{5800}{K} spectra.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.88\linewidth]{Q3b_representative_model_air.png}
+\caption{Representative PHOENIX--ACES model at $\Teff=\SI{5750}{K}$, $\log g=4.5$, and $\FeH=0.0$, convolved to HARPS resolution and continuum-normalised. The PHOENIX wavelength array was converted from vacuum to air, aligning the broad line with \SI{4861.33}{\angstrom}.}
+\label{fig:q3}
+\end{figure}
+
+\subsection*{Q3(c): PHOENIX assumptions}
+The PHOENIX library used here employs one-dimensional spherically symmetric model atmospheres, solves chemical equilibrium with a detailed equation of state, and performs radiative-transfer calculations with extensive atomic and molecular opacity sampling \parencite{Husser2013}. The grid assumes LTE, meaning that local excitation and ionisation populations follow the Boltzmann and Saha relations at the local temperature and electron pressure, while the source function is tied to the Planck function. LTE is a reasonable first approximation for the broad \Hbeta\ wings of a solar-type photosphere because those wings form in relatively deep, dense layers where collisions efficiently couple the hydrogen level populations to the local thermodynamic state. The upper-core region is more susceptible to non-LTE and chromospheric effects.
+
+\subsection*{Q4(a): Temperature dependence}
+At fixed $\log g=4.5$ and solar metallicity, increasing $\Teff$ from 5500 to \SI{6500}{K} makes the \Hbeta\ feature broader and generally stronger in this range (\Cref{fig:q4a}). The Boltzmann factor raises the population of the $n=2$ lower level as the atmosphere becomes hotter, while the Saha balance controls the neutral-hydrogen fraction. The Balmer strength continues increasing toward substantially hotter A-type atmospheres before eventually declining as hydrogen becomes strongly ionised.
+
+\subsection*{Q4(b): Surface-gravity dependence}
+At fixed $\Teff=\SI{6000}{K}$, the profile changes more subtly with $\log g$ (\Cref{fig:q4b}). A larger gravity produces higher gas and electron pressures at comparable optical depth. The resulting electric microfields increase linear Stark broadening, especially in the wings, and collisions add pressure broadening \parencite{Gray2005}. Thus line-wing shape contains gravity information even when the central depth changes only weakly.
+
+\subsection*{Q4(c): Metallicity dependence}
+The broad hydrogen profile is much less sensitive to $\FeH$ than the forest of narrow lines around it (\Cref{fig:q4c}). Increasing metallicity raises the abundance and opacity of Fe-group and other metal transitions, making the narrow blends substantially deeper. The hydrogen abundance is not directly scaled by $\FeH$, so the principal \Hbeta\ response remains governed by hydrogen excitation, ionisation, temperature, and pressure. Metallicity can still modify the atmospheric electron density and blanketing indirectly.
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}{0.49\linewidth}
+\includegraphics[width=\linewidth]{Q4a_temperature_air.png}
+\caption{Temperature sequence.}
+\label{fig:q4a}
+\end{subfigure}
+\hfill
+\begin{subfigure}{0.49\linewidth}
+\includegraphics[width=\linewidth]{Q4b_gravity_air.png}
+\caption{Surface-gravity sequence.}
+\label{fig:q4b}
+\end{subfigure}
+
+\vspace{0.2cm}
+\begin{subfigure}{0.68\linewidth}
+\centering
+\includegraphics[width=\linewidth]{Q4c_metallicity_air.png}
+\caption{Metallicity sequence.}
+\label{fig:q4c}
+\end{subfigure}
+\caption{Dependence of the normalised PHOENIX \Hbeta\ region on the atmospheric parameters. The narrow metal lines react most strongly to abundance, whereas the broad hydrogen wings respond mainly to temperature and pressure.}
+\label{fig:q4}
+\end{figure}
+
+\section{Part 3: H$\boldsymbol{\beta}$ Line-Profile Fitting}
+
+\subsection*{Q5(a): S\'ersic fit and parameter uncertainties}
+The normalised absorption profile was modelled as
+\begin{equation}
+F(\lambda)=1-A\exp\left[-\left|\frac{\lambda-\lambda_0}{b}\right|^n\right].
+\label{eq:sersic}
+\end{equation}
+Weighted non-linear least squares was performed with \texttt{scipy.optimize.curve\_fit}; uncertainties are the square roots of the covariance-matrix diagonal. The fitted shape index reached the imposed lower bound $n=0.5$, indicating that the empirical function requires very extended wings to approximate the blended observed region.
+
+\begin{table}[H]
+\centering
+\caption{S\'ersic fit to the observed normalised \Hbeta\ profile.}
+\begin{tabular}{lcc}
+\toprule
+Parameter & Best fit & $1\sigma$ covariance uncertainty\\
+\midrule
+$A$ & 0.44295 & 0.00448\\
+$\lambda_0$ (\angstrom) & 4861.38923 & 0.00268\\
+$b$ (\angstrom) & 7.29161 & 0.17204\\
+$n$ & 0.50000 & 0.00486\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection*{Q5(b): Residuals and reduced chi-squared}
+For $N$ fitted pixels and four free parameters, the reduced statistic was computed as
+\[
+\widetilde{\chi}^2=
+\frac{1}{N-4}\sum_i
+\frac{\left[F_{\rm obs}(\lambda_i)-F_{\rm model}(\lambda_i)\right]^2}{\sigma_i^2}
+=\boxed{26.145}.
+\]
+The large value and structured negative residuals in \Cref{fig:q5} show that a smooth four-parameter function cannot reproduce the numerous metal blends and detailed non-S\'ersic line structure.
+
+\subsection*{Q5(c): Equivalent width}
+Direct integration gave
+\[
+W_{\lambda,\rm num}=\int(1-F)\,d\lambda=\SI{13.5655}{\angstrom}.
+\]
+The analytic S\'ersic expression,
+\[
+W_{\lambda,\rm fit}=2Ab\,\Gamma\left(1+\frac{1}{n}\right),
+\]
+gave \SI{12.9193}{\angstrom}. The difference is \SI{0.6462}{\angstrom}, or 4.76\% of the numerical value. The numerical integral includes all blended absorption in the interval, while the analytic value represents only the smooth fitted component.
+
+\subsection*{Q5(d): Initial values and sensitivity}
+The starting vector was $(A,\lambda_0,b,n)=(0.45,4861.33,3.5,2.0)$, with bounds
+\[
+0<A<1,\quad 4859<\lambda_0<4863,\quad
+0.2<b<20,\quad 0.5<n<10.
+\]
+The depth was estimated from the observed core, the centre from the laboratory wavelength, and $n=2$ represented a neutral Gaussian starting point. A poor initial $n$ can make the optimiser trade width against shape, converge slowly, or settle on a boundary/local minimum. The present solution's lower-bound value demonstrates that the inferred $n$ is not a robust physical measurement.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.88\linewidth]{Q5_observed_sersic_fit.png}
+\caption{Observed normalised \Hbeta\ region, best-fitting S\'ersic profile, and residuals. The broad line is captured empirically, but the unresolved narrow blends dominate the residual structure.}
+\label{fig:q5}
+\end{figure}
+
+\subsection*{Q6(a): Fits to available synthetic models}
+The same fitting procedure was applied to every target profile constructible from the available PHOENIX files. \Cref{tab:q6} lists all eight successful target-grid fits. The synthetic line centres in this diagnostic table remain near the vacuum value because the original Q6 fitting script pre-dated the later vacuum-to-air correction; the direct Q7 comparison was corrected before parameter estimation. This does not change the listed model equivalent widths.
+
+\begin{table}[H]
+\centering
+\scriptsize
+\caption{S\'ersic parameters and numerical equivalent widths for the available synthetic target models.}
+\label{tab:q6}
+\begin{tabular}{rrrrrrr}
+\toprule
+$\Teff$ & $\log g$ & $\FeH$ & $A$ & $b$ (\angstrom) & $n$ & $W_{\lambda,\rm num}$ (\angstrom)\\
+\midrule
+5500 & 4.5 & 0.0 & 0.9741 & 0.4467 & 0.4274 & 2.2706\\
+5750 & 4.5 & -0.5 & 0.9329 & 0.6876 & 0.5388 & 2.1944\\
+5750 & 4.5 & 0.0 & 0.9767 & 0.6315 & 0.4430 & 2.9442\\
+5750 & 4.5 & +0.5 & 0.9999 & 0.5595 & 0.3792 & 3.6782\\
+6000 & 3.5 & 0.0 & 0.9984 & 0.9610 & 0.4393 & 4.5307\\
+6000 & 4.0 & 0.0 & 0.9953 & 0.9038 & 0.4385 & 4.2791\\
+6000 & 4.5 & 0.0 & 0.9736 & 0.8604 & 0.4626 & 3.6288\\
+6500 & 4.5 & 0.0 & 0.8795 & 1.9113 & 0.5251 & 5.7160\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection*{Q6(b): Equivalent-width map and degeneracy}
+At solar metallicity, equivalent width grows strongly toward the hotter available models, while gravity changes it at fixed \SI{6000}{K}. The observed numerical EW of \SI{13.5655}{\angstrom} lies outside the range of the available synthetic subset (\SIrange{2.27}{5.72}{\angstrom}), so no observed-EW contour could be drawn. The sparse convex hull in \Cref{fig:q6} is not a complete grid. Even with complete coverage, a single equivalent width normally maps onto an extended $\Teff$--$\log g$ locus rather than a unique point because temperature and pressure can compensate each other.
+
+\subsection*{Q6(c): Why the full profile is more informative}
+Equivalent width compresses the line into one number. The full profile retains central depth, wing width, and kurtosis-like shape, which can help separate parameter combinations that have the same total absorbed area. Thermal Doppler broadening mainly contributes a Gaussian core, whereas linear Stark/pressure broadening creates extended non-Gaussian wings. Rotation and the instrumental line-spread function further modify the shape. Consequently $(A,b,n)$ contains more information than $W_\lambda$ alone.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.68\linewidth]{Q6b_equivalent_width_heatmap.png}
+\caption{Interpolated equivalent-width surface at solar metallicity using only the available fitted models. White regions are outside the convex hull; points show the actual models. The observed EW is above the plotted model range, so an iso-EW contour is absent.}
+\label{fig:q6}
+\end{figure}
+
+\section{Part 4: Stellar Parameter Determination}
+
+\subsection*{Q7(a): Direct chi-squared minimum}
+The observed and model profiles were compared over \SIrange{4820}{4900}{\angstrom} after converting PHOENIX vacuum wavelengths to air wavelengths. Model fluxes were linearly interpolated onto the unmodified observed wavelength pixels. Among the eight available target models, the minimum is
+\[
+\boxed{\Teff=\SI{6500}{K},\quad \log g=4.5,\quad \FeH=0.0}
+\]
+with $\chi^2_{\rm min}=62610.57$, $N=7999$, and $\widetilde{\chi}^2=7.827$. The reduced statistic remains much larger than unity because model mismatch, continuum uncertainty, and narrow-line residuals exceed the adopted per-pixel random noise.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Direct $\chi^2$ comparison for all target models available in the working directory.}
+\begin{tabular}{rrrrr}
+\toprule
+$\Teff$ (K) & $\log g$ & $\FeH$ & $\chi^2$ & $\widetilde{\chi}^2$\\
+\midrule
+5500 & 4.5 & 0.0 & 116893.69 & 14.614\\
+5750 & 4.5 & -0.5 & 71784.94 & 8.974\\
+5750 & 4.5 & 0.0 & 82738.87 & 10.344\\
+5750 & 4.5 & +0.5 & 174812.14 & 21.854\\
+6000 & 3.5 & 0.0 & 72695.86 & 9.088\\
+6000 & 4.0 & 0.0 & 66141.36 & 8.269\\
+6000 & 4.5 & 0.0 & 64424.57 & 8.054\\
+6500 & 4.5 & 0.0 & \textbf{62610.57} & \textbf{7.827}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.88\linewidth]{Q7_best_fit_overlay.png}
+\caption{Observed \Hbeta\ profile and the minimum-$\chi^2$ available PHOENIX model. The broad wings are similar, but systematic residuals remain in the line core and metal blends.}
+\label{fig:q7best}
+\end{figure}
+
+\subsection*{Q7(b): Marginalised projections}
+For each parameter value, $\chi^2$ was minimised over the other two available dimensions. The projections in \Cref{fig:q7proj} decline toward the upper sampled temperature and gravity boundaries. The formal $\Delta\chi^2=1$ and 4 lines are visually compressed against the horizontal axis because the separations between the sparse models are thousands in $\chi^2$.
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}{0.32\linewidth}
+\includegraphics[width=\linewidth]{Q7_Teff_chi2.png}
+\caption{$\Teff$ projection.}
+\end{subfigure}
+\hfill
+\begin{subfigure}{0.32\linewidth}
+\includegraphics[width=\linewidth]{Q7_logg_chi2.png}
+\caption{$\log g$ projection.}
+\end{subfigure}
+\hfill
+\begin{subfigure}{0.32\linewidth}
+\includegraphics[width=\linewidth]{Q7_feh_chi2.png}
+\caption{$\FeH$ projection.}
+\end{subfigure}
+\caption{One-dimensional marginalised $\Delta\chi^2$ projections. Boundary minima and missing grid combinations prevent closed confidence intervals in temperature and gravity.}
+\label{fig:q7proj}
+\end{figure}
+
+\subsection*{Q7(c): Quadratic interpolation}
+Quadratic fits to the available projected points returned
+\[
+\Teff=6211.8~{\rm K},\qquad \log g=4.8339,\qquad \FeH=-0.2122.
+\]
+These values are reported as the numerical output of the requested interpolation, but they are \emph{not adopted} as a physical refinement. The projected minima are at or near boundaries, fewer than five values exist along each axis, and the data do not sample a local three-dimensional bowl around the minimum. Extrapolating a parabola in this situation can move the formal vertex away from every evaluated model.
+
+\subsection*{Q8(a): Formal uncertainties}
+A two-sided $\Delta\chi^2=1$ interval requires the projected curve to cross the threshold on both sides of its minimum. This condition is not met for $\Teff$ or $\log g$ because the minima occur at the largest available sampled values. The metallicity curve is bracketed, but linear interpolation would imply unrealistically tiny errors (approximately $-5.5\times10^{-5}$ and $+4.5\times10^{-6}$ dex) because the adopted random error does not include model discrepancy and the grid is extremely sparse. The scientifically defensible formal result is therefore:
+\begin{align*}
+\Teff &= \SI{6500}{K}\quad\text{(upper-side interval unresolved)},\\
+\log g &= 4.5\quad\text{(upper-side interval unresolved)},\\
+\FeH &= 0.0\quad\text{(formal interval not credible)}.
+\end{align*}
+The complete 108-point grid is required before meaningful $\Delta\chi^2$ confidence limits can be quoted.
+
+\subsection*{Q8(b): Continuum-normalisation systematic}
+The grid search was repeated after shifting both continuum windows by \SI{-10}{\angstrom} and \SI{+10}{\angstrom}, while retaining the same sigma-clipped quadratic procedure. The results were:
+\begin{center}
+\begin{tabular}{rrrr}
+\toprule
+Window shift & $\Teff$ (K) & $\log g$ & $\FeH$\\
+\midrule
+-\SI{10}{\angstrom} & 6500 & 4.5 & 0.0\\
+0 & 6500 & 4.5 & 0.0\\
++\SI{10}{\angstrom} & 6000 & 4.5 & 0.0\\
+\bottomrule
+\end{tabular}
+\end{center}
+Thus the maximum temperature shift is \SI{500}{K}, whereas the recovered gravity does not move within the available subset. This continuum systematic is much larger than any nominal interpolated $\Delta\chi^2=1$ width and dominates the practical uncertainty.
+
+\subsection*{Q8(c): Literature comparison}
+A high-precision differential analysis gives $\Teff=5823\pm6$ K, $\log g=4.45\pm0.02$, and $\FeH=+0.054\pm0.005$ for 18 Sco \parencite{Melendez2014}. Relative to the available-grid minimum,
+\[
+\delta \Teff =
+\frac{|6500-5823|}{5823}\times100\%
+=\boxed{11.63\%}.
+\]
+The disagreement is not evidence that 18 Sco is an F star; it reflects the incomplete model grid, sensitivity to continuum placement, use of a broad interval containing many metal lines, simplified constant uncertainties, and remaining limitations in model normalisation/line lists. The known literature parameters are substantially closer to solar, as expected for this benchmark star.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.63\linewidth]{Q8_continuum_systematics_consistent.png}
+\caption{Best-fitting temperature after shifting both continuum windows. The \SI{500}{K} change demonstrates that continuum placement dominates the formal statistical precision in the sparse-grid experiment.}
+\label{fig:q8}
+\end{figure}
+
+\section{Part 5: Physical Interpretation and Discussion}
+
+\subsection*{Q9(a): Radius and luminosity}
+Using the available-grid minimum and assuming $M=M_\odot$,
+\[
+g=\frac{GM}{R^2}
+\quad\Longrightarrow\quad
+\frac{R}{R_\odot}=
+\sqrt{\frac{M}{M_\odot}10^{\log g_\odot-\log g}},
+\]
+with $\log g_\odot=4.438$. This gives
+\[
+\boxed{R=0.931\,R_\odot}.
+\]
+The Stefan--Boltzmann relation gives
+\[
+\frac{L}{L_\odot}=
+\left(\frac{R}{R_\odot}\right)^2
+\left(\frac{\Teff}{T_\odot}\right)^4,
+\qquad T_\odot=\SI{5778}{K},
+\]
+and therefore
+\[
+\boxed{L=1.388\,L_\odot,\qquad \log(L/L_\odot)=0.143}.
+\]
+A \SI{6500}{K}, $1.39L_\odot$ star would be closer to an F-type dwarf than to the known G2-like solar twin. The inconsistency is a physical warning that the sparse-grid spectroscopic solution should not be interpreted literally. For comparison, the literature parameters combined with a one-solar-mass estimate give nearly solar radius and luminosity.
+
+\subsection*{Q9(b): H--R diagram}
+The available-grid point lies above and to the hot side of the supplied solar ZAMS locus (\Cref{fig:q9}), while the literature point falls close to the solar location. The apparent displacement of the fitted point should not be interpreted as secure evolution off the main sequence because it is driven by the unreliable temperature solution. Independent interferometric/asteroseismic work finds 18 Sco to be close to solar in mass and radius, consistent with its solar-twin classification.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\linewidth]{Q9_HR_diagram_consistent.png}
+\caption{Approximate H--R diagram using the ZAMS points supplied in the project handout. The available-grid fit is shown with a star; the literature atmospheric parameters are shown for comparison.}
+\label{fig:q9}
+\end{figure}
+
+\subsection*{Q10(a): LTE assumption}
+LTE means that each atmospheric layer is described by local thermodynamic state variables: atomic excitation follows the Boltzmann distribution, ionisation follows the Saha equation, particle velocities are locally Maxwellian, and the source function is approximately Planckian. In the dense layers forming the broad Balmer wings, collision rates are high enough for this to be a useful approximation. A departure from LTE could appear as a core that is systematically deeper or shallower than all LTE models, core emission/reversal, or a core-to-wing ratio that cannot be reproduced at any LTE parameter combination. Such effects are expected first in higher, lower-density layers and in chromospherically active atmospheres.
+
+\subsection*{Q10(b): Alternative diagnostics}
+\textbf{Ca\,II H and K:} Their cores are very sensitive to chromospheric heating and magnetic activity, so they provide valuable activity information. The disadvantage for photospheric temperature determination is that their cores are strongly affected by non-LTE formation, time-variable chromospheric emission, and possible interstellar absorption. \Hbeta\ wings are generally cleaner probes of the deeper photosphere.
+
+\textbf{Fe\,I/Fe\,II ionisation equilibrium:} Many lines can jointly constrain metallicity, microturbulence, temperature, and gravity by requiring consistent abundances from neutral and ionised iron. Its disadvantage is sensitivity to oscillator strengths, blends, continuum placement, microturbulence, and non-LTE over-ionisation of Fe\,I. \Hbeta\ depends much less on individual metal-line atomic data, although it is intrinsically a weaker metallicity diagnostic.
+
+\subsection*{Q10(c): Limitations of the S\'ersic profile}
+The S\'ersic form has enough flexibility to vary depth, width, and wing curvature, so it can empirically mimic a convolution of thermal Doppler broadening, natural damping, Stark/pressure broadening, rotation, macroturbulence, and the instrumental profile. Its parameters are nevertheless descriptive rather than direct measurements of individual physical processes. A Voigt profile is preferable when an isolated line is dominated by a physically interpretable Gaussian Doppler core plus Lorentzian damping wings and the aim is to infer temperature, turbulence, or damping constants. For Balmer lines, detailed Stark broadening and radiative-transfer synthesis are more appropriate than either a simple Voigt or S\'ersic function when accurate atmospheric parameters are required.
+
+\section{Conclusions}
+The project implemented the complete workflow from archive spectrum preparation to parametric and synthetic-profile fitting. The HARPS spectrum was corrected successfully to the rest frame, with the \Hbeta\ core recovered at \SI{4861.319}{\angstrom}. A S\'ersic model described the broad observed depression with $A=0.44295$, $b=\SI{7.2916}{\angstrom}$, $n=0.5000$, and numerical $W_\lambda=\SI{13.5655}{\angstrom}$, but its reduced $\chi^2=26.145$ and structured residuals showed that metal blends and physical line structure cannot be represented by four empirical parameters.
+
+The direct PHOENIX comparison used the required air-wavelength correction and identified the lowest available $\chi^2$ at $(6500~{\rm K},4.5,0.0)$. This solution conflicts with the established solar-twin properties of 18 Sco and must be regarded as preliminary. Only eight target profiles, rather than the required 108, were available, the temperature and gravity minima were on grid boundaries, and continuum shifts changed the recovered temperature by \SI{500}{K}. The principal improvement is therefore unambiguous: download the full native/bracketing PHOENIX set, rerun Q6--Q9, and derive confidence intervals only after a closed $\chi^2$ minimum is sampled. Further improvements would mask or model narrow metal blends, use a wavelength-dependent error model, and test non-LTE Balmer profiles.
+
+\section*{Reproducibility and Code Availability}
+All Python scripts, result tables, representative data, figures, and the LaTeX source are included with this submission. The recommended script execution order is documented in \texttt{README.md}. The working Google Colab notebook is:
+
+\begin{center}
+\url{\colaburl}
+\end{center}
+
+The notebook owner should verify sharing permissions before submission. The archive spectrum is identified by ESO programme \texttt{192.C-0852(A)} and product \texttt{ADP.2014-10-07T08\_35\_47.250.fits}; PHOENIX model URLs are generated programmatically from the official archive convention \parencite{PHOENIXArchive}.
+
+\printbibliography[title={References}]
+
+\end{document}

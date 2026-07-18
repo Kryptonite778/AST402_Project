@@ -1,0 +1,6 @@
+Q7(c) quadratic refinements
+===========================
+
+Teff_K: 6211.764685 (fit using 4 projected values)
+logg_dex: 4.833851 (fit using 3 projected values)
+FeH_dex: -0.212207 (fit using 3 projected values)

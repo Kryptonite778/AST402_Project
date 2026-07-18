@@ -1,0 +1,6 @@
+Teff=6500 K
+logg=4.50
+FeH=+0.00
+R=0.9311 R_sun
+L=1.3885 L_sun
+logL=0.1425

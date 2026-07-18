@@ -1,0 +1,6 @@
+Consistent Q8 continuum-systematics results
+shift -10 A: Teff=6500 K, logg=4.5, FeH=+0.0
+shift   0 A: Teff=6500 K, logg=4.5, FeH=+0.0
+shift +10 A: Teff=6000 K, logg=4.5, FeH=+0.0
+max |delta Teff|=500 K
+max |delta logg|=0.000 dex
